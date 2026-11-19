@@ -1,147 +1,224 @@
-# Boleka - Peer-to-Peer Sharing Platform
+# BOLEKA — Peer-to-Peer Rental & Selling Platform
 
-Boleka is a modern web application that allows users to share items within their community. Users can create both client and business profiles, making it easy to either list items for sharing or request items from others.
+BOLEKA (operated by E-BOLEKA (PTY) LTD) is a South African peer-to-peer marketplace for renting and selling items locally — cameras, tools, electronics, party equipment, textbooks and more. Users get dual profiles (client and business), can list items, request items, chat, and get paid through an escrow-style wallet with bank payouts.
+
+**Canonical domain:** [`https://eboleka.co.za`](https://eboleka.co.za) — bare domain only. `www.eboleka.co.za` issues a `308 Permanent Redirect` to the bare domain.
 
 ## Key Features
 
-- **Dual Profiles**: Users can switch between client and business profiles
-- **Item Listings**: Add items with details, photos, pricing, and location
-- **Search & Discovery**: Find items available for sharing in your area
-- **Request Management**: Send and manage requests for items
-- **Secure Payments**: Choose between online payments or cash
-- **Messaging**: Built-in chat between item owners and requesters
+- **Dual profiles** — switch between client and business profiles
+- **Listings** — list items for rent, sale, or both (photos, pricing, location, delivery options)
+- **Search & discovery** — category filtering and nearby listings
+- **Requests & rental agreements** — request items, sign agreements, generate PDFs
+- **Messaging** — in-app chat between owners and requesters
+- **Payments** — PayFast online payments plus cash collection with QR verification
+- **Wallet & payouts** — escrow-style balances, anti-fraud payout state machine, bank payouts
+- **Reviews & rewards** — trust signals and user rewards
+- **QR scanning** — order pickup and return verification
+- **PWA** — installable app shell with offline support
+- **SEO** — dynamic sitemap, robots.txt, llms.txt, JSON-LD structured data
 
 ## Tech Stack
 
-- **Frontend**: Next.js with App Router, TypeScript, Tailwind CSS
-- **Backend**: Next.js API Routes
-- **Database**: Firebase Firestore with Firebase Admin SDK
-- **Authentication**: NextAuth.js
-- **Storage**: Firebase Storage (for images)
-- **Messaging**: Firebase Firestore for real-time messaging
+| Layer | Technology |
+| --- | --- |
+| Framework | Next.js 15 (App Router), React 19, TypeScript |
+| Styling | Tailwind CSS v4, Radix UI, Headless UI |
+| Database | PostgreSQL (Neon) via Prisma ORM |
+| Authentication | Clerk |
+| Storage | Cloudflare R2 (S3-compatible) |
+| Payments | PayFast |
+| Email | Resend |
+| Image AI | Google Cloud Vision |
+| Push notifications | Firebase Cloud Messaging (FCM) |
+| Validation | Zod |
+| Client state | Zustand |
+
+## Architecture
+
+- **Agent-native, feature-scoped layout** — new product code lives in `src/features/<feature>/` (e.g. `src/features/orders/`).
+- **Server Actions** handle all database mutations (`src/features/<feature>/actions/`); client components only read state or trigger actions.
+- **Path alias** `@/*` → project root, so `@/lib/...`, `@/src/...`, and `@/app/...` all resolve.
+- **Environment validation** via Zod in `src/lib/env.ts`; client files must never import server secrets.
+- See [`.clinerules`](.clinerules) for the full architecture and safety rules.
+
+## Prerequisites
+
+- Node.js 18+ (Node 20 recommended)
+- npm
+- A PostgreSQL database (e.g. [Neon](https://neon.tech))
+- A [Clerk](https://clerk.com) account
+- A [Cloudflare R2](https://developers.cloudflare.com/r2/) bucket (for image storage)
+- A [PayFast](https://www.payfast.co.za) merchant account (for payments)
 
 ## Getting Started
 
-### Prerequisites
-
-- Node.js 18.0 or higher
-- PostgreSQL database
-
-### Installation
-
 1. Clone the repository
 2. Install dependencies:
-   ```
+
+   ```bash
    npm install
+   # or, if peer-dependency conflicts occur:
+   npm install --legacy-peer-deps
    ```
-3. Set up environment variables by copying `.env.example` to `.env` and filling in the values
-4. Set up Firebase:
+
+3. Create your local environment file:
+
+   ```bash
+   cp .env.example .env.local
    ```
-   # Add your Firebase service account key to src/lib/firebase-admin.ts
-   # Configure Firebase Auth with Google OAuth
+
+   Fill in the values (see [Environment Variables](#environment-variables)).
+
+4. Generate the Prisma client and sync the schema:
+
+   ```bash
+   npx prisma generate
+   npx prisma db push
    ```
-5. Start the development server:
+
+5. (Optional) Seed the database:
+
+   ```bash
+   npx prisma db seed
    ```
+
+6. Start the development server:
+
+   ```bash
    npm run dev
    ```
 
+## Environment Variables
+
+Copy `.env.example` to `.env.local` for local development. Production variables are configured in Vercel (see `vercel.json` and `.env.production.example`).
+
+| Variable | Required | Description |
+| --- | --- | --- |
+| `DATABASE_URL` | ✅ | Neon/PostgreSQL connection string |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | ✅ | Clerk publishable key |
+| `CLERK_SECRET_KEY` | ✅ | Clerk secret key |
+| `NEXT_PUBLIC_CLERK_SIGN_IN_URL` | — | Clerk sign-in path (default `/auth/login`) |
+| `NEXT_PUBLIC_CLERK_SIGN_UP_URL` | — | Clerk sign-up path (default `/auth/signup`) |
+| `NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL` | — | Post sign-in redirect (default `/dashboard`) |
+| `NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL` | — | Post sign-up redirect (default `/auth/profile-setup`) |
+| `NEXT_PUBLIC_APP_URL` | ✅ | Canonical base URL — `https://eboleka.co.za` (no `www`) |
+| `PAYFAST_MERCHANT_ID` | ✅ | PayFast merchant ID |
+| `PAYFAST_MERCHANT_KEY` | ✅ | PayFast merchant key |
+| `PAYFAST_PASS_PHRASE` | — | PayFast passphrase (optional) |
+| `R2_ACCESS_KEY_ID` | ✅ | Cloudflare R2 access key |
+| `R2_SECRET_ACCESS_KEY` | ✅ | Cloudflare R2 secret key |
+| `R2_BUCKET_NAME` | ✅ | R2 bucket name |
+| `R2_ACCOUNT_ID` | ✅ | Cloudflare account ID |
+| `R2_PUBLIC_URL` | ✅ | Public URL for R2 assets |
+| `R2_ENDPOINT` | — | S3 endpoint (optional override) |
+| `RESEND_API_KEY` | ✅ | Resend API key for transactional email |
+| `GOOGLE_APPLICATION_CREDENTIALS` | — | GCP service account path for Vision |
+| `NEXT_PUBLIC_FCM_VAPID_KEY` | — | FCM VAPID key for push notifications |
+| `NEXT_PUBLIC_META_PIXEL_ID` | — | Meta Pixel ID |
+| `META_ACCESS_TOKEN` | — | Meta Conversions API access token |
+| `CRON_SECRET` | — | Secret used to protect cron endpoints |
+| `GCE_METADATA_HOST` | — | Set to `disabled` on Vercel to suppress GCP probing |
+
+> `NEXT_PUBLIC_APP_URL` must remain the **bare** `https://eboleka.co.za`. Do not use `www.eboleka.co.za` — it 308-redirects to the bare domain and triggers Google Search Console "Redirect error" warnings.
+
+## Scripts
+
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start the dev server (Turbopack) |
+| `npm run build` | Production build |
+| `npm run start` | Start the production server |
+| `npm run lint` | Run ESLint |
+| `npm run check` | Type-check (`tsc --noEmit`) + lint — run before committing |
+| `npm run build:prod` | Production build with `NODE_ENV=production` |
+| `npm run build:export` | Build + static export (legacy) |
+
 ## Project Structure
 
-- `/app`: Next.js App Router pages and API routes
-- `/src/components`: Reusable components
-- `/src/lib`: Firebase configuration and utilities
-- `/public`: Static assets
-- `/lib`: Utility functions, including Firebase configuration
+```
+app/                    # Next.js App Router (pages, layouts, API routes, SEO routes)
+├── api/                # Route handlers (REST API)
+├── auth/               # Clerk auth pages (login, signup, profile setup)
+├── dashboard/          # Authenticated dashboard
+├── items/              # Item detail pages
+├── categories/         # Category pages
+├── search/             # Search
+├── sitemap.ts          # Dynamic sitemap (force-dynamic)
+├── robots.ts           # robots.txt with sitemap reference
+├── llms.txt/           # llms.txt route for AI crawlers
+└── layout.tsx          # Root layout, metadata, JSON-LD
+src/
+├── components/         # Reusable UI components
+├── features/           # Agent-native feature modules (e.g. orders/)
+├── hooks/              # React hooks
+├── lib/                # Shared libs (env, services, payfast, pdf, etc.)
+├── types/              # TypeScript types
+└── context/            # React context providers
+lib/                    # Prisma client, listings, email, Clerk auth helpers, etc.
+prisma/                 # Prisma schema, migrations, seed
+public/                 # Static assets (icons, manifest.json, etc.)
+```
 
-## Firebase Setup
+## Database
 
-### Setting up Firebase for Real-time Messaging and Image Storage
+- **ORM:** Prisma
+- **Provider:** PostgreSQL (Neon)
+- **Models:** `User`, `Item`, `ItemImage`, `Favourite`, `Review`, `RentalAgreement`, `UserRewards`, `Request`, `Message`, `Notification`, `Payment`, `BankAccount`, `Wallet`, `Payout`, `WeeklyPick`
+- **Migrations:** `prisma/migrations/`
+- **Seed:** `prisma/seed.ts`
 
-1. Create a Firebase project at [Firebase Console](https://console.firebase.google.com/)
-2. Add a Web App to your project
-3. Enable services:
-   - Firebase Authentication
-   - Firestore Database
-   - Storage
+Schema changes are applied with:
 
-4. Set up Firestore Database rules:
-   ```
-   rules_version = '2';
-   service cloud.firestore {
-     match /databases/{database}/documents {
-       match /messages/{document=**} {
-         allow read: if request.auth != null;
-         allow write: if request.auth != null;
-       }
-       match /conversations/{document=**} {
-         allow read: if request.auth != null;
-         allow write: if request.auth != null;
-       }
-     }
-   }
-   ```
-   
-5. Set up Storage rules:
-   ```
-   rules_version = '2';
-   service firebase.storage {
-     match /b/{bucket}/o {
-       match /message-images/{imageId} {
-         allow read: if request.auth != null;
-         allow write: if request.auth != null;
-       }
-       match /item-images/{imageId} {
-         allow read;
-         allow write: if request.auth != null;
-       }
-     }
-   }
-   ```
+```bash
+npx prisma migrate dev --name <migration-name>   # local development
+npx prisma migrate deploy                        # production
+npx prisma db push                               # rapid prototyping (used by vercel.json build)
+```
 
-6. Add Firebase configuration directly to `lib/firebase.ts`:
-   ```javascript
-   // Your web app's Firebase configuration
-   const firebaseConfig = {
-     apiKey: "your-api-key",
-     authDomain: "your-project-id.firebaseapp.com",
-     projectId: "your-project-id",
-     storageBucket: "your-project-id.appspot.com",
-     messagingSenderId: "your-messaging-sender-id",
-     appId: "your-app-id",
-     measurementId: "your-measurement-id"
-   };
+## Authentication (Clerk)
+
+Authentication and sessions are handled by **Clerk**. The Prisma `User` model extends Clerk's user data with Boleka-specific fields (profile completion, business profile, location, wallet, etc.). Public routes are declared in `middleware.ts`; everything else is protected with `clerkMiddleware`.
+
+## Storage (Cloudflare R2)
+
+Item images are stored in **Cloudflare R2** (S3-compatible) using the AWS SDK (`@aws-sdk/client-s3`). Configure the `R2_*` variables and add the R2 public hostname to `images.remotePatterns` in `next.config.js`.
+
+## Payments (PayFast)
+
+Payments use **PayFast** for online checkout, plus cash collection with QR-code verification. The platform charges an **8% platform fee** on transactions; business earnings, fees, and net amounts are tracked in the `Wallet` and `Payout` models.
+
+## Deployment (Vercel)
+
+1. Push the repository to GitHub
+2. Import the repository in Vercel
+3. Configure the environment variables listed above (see `.env.production.example`)
+4. Vercel runs the build command defined in `vercel.json`:
+
+   ```bash
+   npx prisma generate && npx prisma db push --skip-generate && npm run build
    ```
 
-## Development Workflow
+   (Install uses `npm install --legacy-peer-deps`.)
 
-1. Create a new branch for your feature
-2. Make your changes
-3. Run tests: `npm test`
-4. Submit a pull request
+`vercel.json` already sets `NEXT_PUBLIC_APP_URL` to `https://eboleka.co.za`.
 
-## Deployment
+### Scheduled jobs (Vercel Cron)
 
-### Deploying to Vercel
+- `/api/cron/process-payouts` — Tuesdays 02:00 SAST
+- `/api/items/weekly-refresh` — Mondays 00:00 SAST
 
-1. Push your code to a GitHub repository
-2. Connect your repository to Vercel
-3. Configure the following environment variables in Vercel:
-   - `DATABASE_PROVIDER`: Set to `sqlite` for Vercel deployment
-   - `DATABASE_URL`: Set to `file:./prisma/prod.db`
-   - `NEXTAUTH_URL`: Your production URL (e.g., `https://your-app.vercel.app`)
-   - `NEXT_PUBLIC_APP_URL`: Same as `NEXTAUTH_URL`
-   - Set any other required environment variables (authentication providers, etc.)
-4. Deploy the project
+## SEO & Canonical Domain
 
-### Platform Fee System
+- **Canonical base URL:** `https://eboleka.co.za` (bare, no `www`)
+- `app/sitemap.ts` generates `/sitemap.xml` (dynamic, always reflects live listings)
+- `app/robots.ts` exposes `/robots.txt` and references `https://eboleka.co.za/sitemap.xml`
+- `app/llms.txt/route.ts` serves `/llms.txt` for AI crawlers
+- Page metadata, canonical links, and Open Graph URLs use the bare domain
+- JSON-LD structured data (Organization, Product, BreadcrumbList, FAQ) is emitted in `app/layout.tsx` and page components
 
-The application includes a 8% platform fee on all payments processed through the system:
-
-- Businesses are charged a 8% fee on each transaction
-- The fee is automatically calculated during payment processing
-- Businesses can view their earnings, fees paid, and net amounts in their dashboard
-- Platform fees are clearly explained in the business onboarding process
+> Keep all generated URLs on `https://eboleka.co.za` (no `www`) to avoid Google Search Console redirect errors.
 
 ## License
 
-[MIT](LICENSE)
+Proprietary — private repository. All rights reserved.
