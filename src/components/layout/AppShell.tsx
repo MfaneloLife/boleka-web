@@ -29,6 +29,7 @@ import {
   Download,
   Share2,
   FileText,
+  Info,
 } from "lucide-react";
 import { usePWAInstall } from "@/src/context/PWAInstallContext";
 
@@ -37,6 +38,7 @@ const publicNav = [
   { name: "Home", href: "/", icon: Home },
   { name: "Shops", href: "/?tab=shops", icon: Store },
   { name: "Favourites", href: "/?tab=favourites", icon: Heart },
+  { name: "About", href: "/about", icon: Info },
 ];
 
 const accountItems = [
@@ -56,6 +58,11 @@ const moreItems = [
   { name: "Help & Support", href: "/support", icon: HelpCircle },
   { name: "FAQ", href: "/faq", icon: FileText },
   { name: "Safety Tips", href: "/safety", icon: Shield },
+];
+
+const companyNav = [
+  { name: "Terms of Service", href: "/legal#terms", icon: FileText },
+  { name: "Privacy Policy (POPIA)", href: "/legal#privacy", icon: Shield },
 ];
 
 interface AppShellProps {
@@ -93,7 +100,8 @@ function SidebarContent({
   const isActive = (href: string) => {
     if (href === "/") return pathname === "/";
     if (href.startsWith("/?")) return pathname === "/";
-    return pathname?.startsWith(href.split("?")[0]);
+    const cleanPath = href.split("?")[0].split("#")[0];
+    return pathname?.startsWith(cleanPath);
   };
 
   return (
@@ -175,6 +183,27 @@ function SidebarContent({
           <PlusCircle className="w-5 h-5" />
           List an Item — It's Free
         </Link>
+
+        {/* Company / Legal (always visible, even when signed out) */}
+        <p className="px-2 py-2 mt-4 text-[11px] font-semibold text-gray-400 uppercase tracking-wider">
+          Company
+        </p>
+        {companyNav.map((item) => {
+          const Icon = item.icon;
+          return (
+            <Link
+              key={item.name}
+              href={item.href}
+              onClick={onClose}
+              className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                isActive(item.href) ? "bg-orange-50 text-orange-600" : "text-gray-700 hover:bg-gray-50"
+              }`}
+            >
+              <Icon className="w-5 h-5" />
+              {item.name}
+            </Link>
+          );
+        })}
 
         {/* Install App button (Android only) */}
         {canInstall && (
@@ -469,6 +498,28 @@ export default function AppShell({ children, variant = "public", onTabChange }: 
 
         {/* Page content */}
         <main className="flex-1 w-full max-w-full overflow-x-hidden">{children}</main>
+
+        {/* Site footer */}
+        <footer className="border-t border-gray-100 bg-white">
+          <div className="max-w-7xl mx-auto px-4 py-6">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+              <p className="text-xs text-gray-500 text-center sm:text-left">
+                © {new Date().getFullYear()} E-BOLEKA (Pty) Ltd. All rights reserved.
+              </p>
+              <nav className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-medium">
+                <Link href="/about" className="text-gray-500 hover:text-orange-600 transition-colors">
+                  About
+                </Link>
+                <Link href="/legal#terms" className="text-gray-500 hover:text-orange-600 transition-colors">
+                  Terms of Service
+                </Link>
+                <Link href="/legal#privacy" className="text-gray-500 hover:text-orange-600 transition-colors">
+                  Privacy Policy (POPIA)
+                </Link>
+              </nav>
+            </div>
+          </div>
+        </footer>
       </div>
     </div>
   );
