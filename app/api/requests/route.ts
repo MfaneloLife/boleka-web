@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@clerk/nextjs/server';
+import { auth, currentUser } from '@clerk/nextjs/server';
 import { prisma } from '@/lib/prisma';
 import { sendRentalRequestEmail } from '@/lib/email';
 
@@ -74,6 +74,24 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
+  // Ensure the renter has a local profile row keyed by their Clerk user id.
+  // Without this, creating the Request below would fail its foreign key on
+  // `requesterId` for users who signed up but never listed an item.
+  const clerkUser = await currentUser().catch(() => null);
+  await prisma.user.upsert({
+    where: { id: userId },
+    update: {},
+    create: {
+      id: userId,
+      email: clerkUser?.emailAddresses?.[0]?.emailAddress ?? null,
+      name:
+        [clerkUser?.firstName, clerkUser?.lastName].filter(Boolean).join(' ') ||
+        clerkUser?.fullName ||
+        null,
+      image: clerkUser?.imageUrl ?? null,
+    },
+  });
+
   const body = await request.json();
   const { itemId, message, startDate, endDate } = body as {
     itemId?: string;
@@ -91,23 +109,28 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const start = new Date(`${startDate}T00:00:00`);
-  const end = new Date(`${endDate}T00:00:00`);
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+  // Dates arrive as `YYYY-MM-DD` from the date inputs. Compare them as strings
+  // so client/server timezone differences can't cause false "past date" errors.
+  if (
+    !/^\d{4}-\d{2}-\d{2}$/.test(startDate) ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(endDate)
+  ) {
     return NextResponse.json({ error: 'Invalid date range' }, { status: 400 });
   }
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  if (start < today) {
+  const todayStr = new Date().toISOString().slice(0, 10);
+  if (startDate < todayStr) {
     return NextResponse.json({ error: 'Start date cannot be in the past' }, { status: 400 });
   }
-  if (end < start) {
+  if (endDate < startDate) {
     return NextResponse.json(
       { error: 'End date must be on or after start date' },
       { status: 400 }
     );
   }
+
+  const start = new Date(`${startDate}T00:00:00Z`);
+  const end = new Date(`${endDate}T00:00:00Z`);
 
   const item = await prisma.item.findUnique({
     where: { id: String(itemId) },

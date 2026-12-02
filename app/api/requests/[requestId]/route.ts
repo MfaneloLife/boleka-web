@@ -95,6 +95,9 @@ export async function GET(
       email: requestRecord.owner.email,
     },
     totalPrice: requestRecord.totalPrice,
+    finalValue: requestRecord.finalValue,
+    paymentMethod: requestRecord.paymentMethod,
+    returnStatus: requestRecord.returnStatus,
     startDate: requestRecord.startDate?.toISOString() ?? null,
     endDate: requestRecord.endDate?.toISOString() ?? null,
     lastMessage: requestRecord.messages[0]

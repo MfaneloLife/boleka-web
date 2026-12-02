@@ -58,17 +58,31 @@ export default function ItemPageClient({ itemId, ownerId }: ItemPageClientProps)
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ itemId, startDate, endDate }),
       });
+
+      // The server may return a non-JSON body (network failure, proxy 5xx, etc.),
+      // so parse defensively instead of assuming JSON.
+      let data: { id?: string; error?: string; existingRequestId?: string } = {};
+      try {
+        data = await res.json();
+      } catch {
+        data = {};
+      }
+
       if (!res.ok) {
-        const data = await res.json();
         // 409 Conflict means the user already has an active request — redirect to it
         if (res.status === 409 && data.existingRequestId) {
           router.push(`/requests/${data.existingRequestId}`);
           return;
         }
-        setError(data.error || "Failed to create request");
+        setError(data.error || "Failed to create request. Please try again.");
         return;
       }
-      const data = await res.json();
+
+      if (!data.id) {
+        setError("Your request was created, but we couldn't open it. Please check your requests.");
+        return;
+      }
+
       // Redirect to the dedicated waiting page
       router.push(`/requests/${data.id}`);
     } catch {
