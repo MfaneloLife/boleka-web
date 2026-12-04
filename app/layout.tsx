@@ -5,6 +5,7 @@ import Providers from "@/src/components/Providers";
 import ErrorBoundary from "@/src/components/ErrorBoundary";
 import PWAInit from "@/src/components/PWAInit";
 import JsonLdOrganization from "@/src/components/JsonLdOrganization";
+import { GoogleTagManager } from "@next/third-parties/google";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -46,10 +47,10 @@ export const metadata: Metadata = {
     'msapplication-TileImage': '/icons/icon-144x144.png',
     'Content-Security-Policy': [
       "default-src 'self'",
-      "script-src 'self'",
-      "style-src 'self' https://fonts.googleapis.com",
-      "img-src 'self' data: blob: https://pub-0bf9994c37384a93b6f02dc5dc60ec44.r2.dev https://img.clerk.com",
-      "connect-src 'self' https://api.clerk.com https://*.clerk.com",
+      "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://*.googletagmanager.com https://connect.facebook.net https://www.google-analytics.com https://ssl.google-analytics.com https://www.googletagservices.com https://www.googleadservices.com",
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+      "img-src 'self' data: blob: https://pub-0bf9994c37384a93b6f02dc5dc60ec44.r2.dev https://img.clerk.com https://www.facebook.com https://www.google-analytics.com https://*.google-analytics.com https://www.googletagmanager.com",
+      "connect-src 'self' https://api.clerk.com https://*.clerk.com https://www.googletagmanager.com https://*.google-analytics.com https://region1.google-analytics.com https://analytics.google.com https://connect.facebook.net https://www.facebook.com",
       "font-src 'self' data: https://fonts.gstatic.com",
       "frame-src 'self' https://www.payfast.co.za https://accounts.clerk.com *.clerk.com",
       "object-src 'none'",
@@ -72,7 +73,7 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const metaPixelId = process.env.NEXT_PUBLIC_META_PIXEL_ID;
+  const gtmId = process.env.NEXT_PUBLIC_GTM_ID;
 
   return (
     <html lang="en">
@@ -87,38 +88,10 @@ export default function RootLayout({
         <meta name="theme-color" content="#f97316" />
         <link rel="apple-touch-icon" sizes="152x152" href="/icons/icon-152x152.png" />
         <link rel="apple-touch-icon" sizes="192x192" href="/icons/icon-192x192.png" />
-        {metaPixelId && (
-          <>
-            <script
-              dangerouslySetInnerHTML={{
-                __html: `
-!function(f,b,e,v,n,t,s)
-{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-n.queue=[];t=b.createElement(e);t.async=!0;
-t.src=v;s=b.getElementsByTagName(e)[0];
-s.parentNode.insertBefore(t,s)}(window, document,'script',
-'https://connect.facebook.net/en_US/fbevents.js');
-fbq('init', '${metaPixelId}');
-fbq('track', 'PageView');
-`,
-              }}
-            />
-            <noscript>
-              {/* eslint-disable-next-line @next/next/no-img-element -- Meta Pixel noscript fallback requires a plain <img> */}
-              <img
-                height="1"
-                width="1"
-                style={{ display: "none" }}
-                src={`https://www.facebook.com/tr?id=${metaPixelId}&ev=PageView&noscript=1`}
-                alt=""
-              />
-            </noscript>
-          </>
-        )}
       </head>
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased overflow-x-hidden`}>
+        {/* Google Tag Manager (GA4 + Meta Pixel unified) — rendered only when configured */}
+        {gtmId && <GoogleTagManager gtmId={gtmId} />}
         {/* JSON-LD structured data for Google Knowledge Graph & rich results */}
         <JsonLdOrganization />
         <ErrorBoundary>

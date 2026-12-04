@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import MessageBubble from '@/src/components/MessageBubble';
 import MessageInput from '@/src/components/MessageInput';
 import { useUser } from '@clerk/nextjs';
+import { trackPurchase } from '@/lib/analytics';
 import {
   ArrowLeft,
   Loader2,
@@ -333,6 +334,18 @@ export default function ConversationPage({ params }: { params: Promise<{ request
       const body = await res.json();
       if (!res.ok) throw new Error(body.error || 'Failed to settle');
       setReceipt(body.receipt);
+      trackPurchase(
+        body.receipt.bookingReference,
+        [
+          {
+            item_id: requestData?.item?.id ?? requestId,
+            item_name: requestData?.item?.title ?? 'Rental',
+            price: body.receipt.finalAmount,
+            quantity: 1,
+          },
+        ],
+        body.receipt.finalAmount
+      );
       setSettlementPhase('success');
       setRequestData((prev) =>
         prev ? { ...prev, status: 'SUCCESSFUL', paymentMethod: method } : prev

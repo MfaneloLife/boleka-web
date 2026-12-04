@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { useUser } from '@clerk/nextjs';
 import { Plus, Package, Edit, Eye, Trash2, Upload, ImageIcon, X, Loader2, Truck, Hand } from 'lucide-react';
 import PriceDisplay from '@/src/components/PriceDisplay';
+import { trackListItem } from '@/lib/analytics';
 
 /** Compress an image to max 1920px and ~1MB before upload */
 async function compressImage(file: File): Promise<File> {
@@ -268,6 +269,16 @@ export default function MyShopPage() {
         try { const json = JSON.parse(errText); errMsg = json.error || errMsg; } catch {}
         throw new Error(errMsg);
       }
+
+      const createdItem = await res.json().catch(() => null);
+      trackListItem({
+        item_id: (createdItem as { id?: string } | null)?.id ?? `item-${Date.now()}`,
+        item_name: formData.title,
+        item_category: formData.category,
+        item_type: formData.itemType,
+        price: parseFloat(formData.price) || 0,
+        quantity: parseInt(formData.quantity, 10) || 1,
+      });
 
       setFormData({
         title: '', description: '', category: 'other', condition: 'used',

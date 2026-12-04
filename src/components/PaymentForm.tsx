@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useUser } from '@clerk/nextjs';
 import Button from '@/src/components/Button';
+import { trackBeginCheckout } from '@/lib/analytics';
 
 interface PaymentFormProps {
   requestId: string;
@@ -57,6 +58,11 @@ export default function PaymentForm({
       };
       setFormData(formDataWithUrls);
       setPaymentUrl(data.paymentUrl);
+
+      trackBeginCheckout(
+        [{ item_id: requestId, item_name: itemName, price: amount, quantity: 1 }],
+        amount
+      );
 
       // Auto-submit the form to PayFast
       setTimeout(() => {

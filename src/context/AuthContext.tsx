@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { useUser, useClerk, useSignIn, useSignUp } from '@clerk/nextjs';
-import { trackCompleteRegistration } from '@/src/lib/meta-pixel';
+import { trackGenerateLead } from '@/lib/analytics';
 
 interface AuthContextType {
   currentUser: { id?: string; name?: string | null; email?: string | null; image?: string | null } | null;
@@ -82,7 +82,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
       if (result.status === 'complete' && setSignUpActive) {
         await setSignUpActive({ session: result.createdSessionId });
-        void trackCompleteRegistration(email);
+        trackGenerateLead(email);
       } else if (result.status === 'missing_requirements') {
         await clerkSignUp.prepareEmailAddressVerification({ strategy: 'email_code' });
       }

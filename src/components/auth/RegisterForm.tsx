@@ -6,7 +6,7 @@ import { useForm } from 'react-hook-form';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useSignUp, useClerk } from '@clerk/nextjs';
-import { trackCompleteRegistration } from '@/src/lib/meta-pixel';
+import { trackGenerateLead } from '@/lib/analytics';
 
 interface RegisterFormProps {
   callbackUrl?: string;
@@ -49,7 +49,7 @@ export default function RegisterForm({ callbackUrl = '/dashboard/client' }: Regi
 
       if (result.status === 'complete' && setActive) {
         await setActive({ session: result.createdSessionId });
-        void trackCompleteRegistration(data.email);
+        trackGenerateLead(data.email);
         router.push(callbackUrl);
       } else if (result.status === 'missing_requirements') {
         // Send email verification

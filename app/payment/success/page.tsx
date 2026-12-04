@@ -1,15 +1,44 @@
 'use client';
 
-import React, { useEffect, useState, Suspense } from 'react';
+import React, { useEffect, useState, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { CheckCircleIcon } from '@heroicons/react/24/solid';
 import Link from 'next/link';
+import { trackPurchase } from '@/lib/analytics';
 
 function PaymentSuccessContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const requestId = searchParams.get('requestId');
   const [countdown, setCountdown] = useState(5);
+  const firedRef = useRef(false);
+
+  useEffect(() => {
+    if (!requestId || firedRef.current) return;
+    firedRef.current = true;
+    (async () => {
+      try {
+        const res = await fetch(`/api/requests/${requestId}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const value = Number(data.finalValue ?? data.totalPrice ?? 0);
+        trackPurchase(
+          requestId,
+          [
+            {
+              item_id: data.item?.id ?? requestId,
+              item_name: data.item?.title ?? 'Rental',
+              price: value,
+              quantity: 1,
+            },
+          ],
+          value
+        );
+      } catch {
+        // Analytics must never break the thank-you page.
+      }
+    })();
+  }, [requestId]);
 
   useEffect(() => {
     if (countdown === 0) {

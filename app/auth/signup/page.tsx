@@ -4,7 +4,7 @@ import { SignUp, useUser } from "@clerk/nextjs";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef } from "react";
-import { trackCompleteRegistration } from "@/src/lib/meta-pixel";
+import { trackGenerateLead } from "@/lib/analytics";
 
 function SignupContent() {
   const searchParams = useSearchParams();
@@ -17,7 +17,7 @@ function SignupContent() {
     if (!wasSignedIn.current && isSignedIn) {
       const email = user?.primaryEmailAddress?.emailAddress;
       if (email) {
-        void trackCompleteRegistration(email);
+        trackGenerateLead(email);
       }
     }
     wasSignedIn.current = isSignedIn;

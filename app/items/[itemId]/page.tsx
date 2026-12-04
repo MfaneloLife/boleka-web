@@ -308,7 +308,7 @@ export default async function ItemPage({ params }: ItemPageProps) {
                 </div>
 
                 {/* Interactive actions – client component */}
-                <ItemPageClient itemId={item.id} ownerId={item.user?.id || ""} />
+                <ItemPageClient itemId={item.id} ownerId={item.user?.id || ""} title={item.title} price={item.price} category={item.category} />
               </div>
             </div>
           </div>

@@ -2,15 +2,19 @@
 
 import { useRouter } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Loader2, Share2, Check, CalendarRange } from "lucide-react";
+import { trackViewItem } from "@/lib/analytics";
 
 interface ItemPageClientProps {
   itemId: string;
   ownerId: string;
+  title: string;
+  price: number;
+  category?: string;
 }
 
-export default function ItemPageClient({ itemId, ownerId }: ItemPageClientProps) {
+export default function ItemPageClient({ itemId, ownerId, title, price, category }: ItemPageClientProps) {
   const router = useRouter();
   const { user, isLoaded } = useUser();
   const [isRequesting, setIsRequesting] = useState(false);
@@ -22,6 +26,16 @@ export default function ItemPageClient({ itemId, ownerId }: ItemPageClientProps)
   const todayISO = new Date().toLocaleDateString("en-CA");
 
   const isOwner = isLoaded && user && user.id === ownerId;
+
+  useEffect(() => {
+    trackViewItem({
+      item_id: itemId,
+      item_name: title,
+      ...(category ? { item_category: category } : {}),
+      price,
+      quantity: 1,
+    });
+  }, [itemId, title, price, category]);
 
   const handleRequest = async () => {
     if (!isLoaded) return;
